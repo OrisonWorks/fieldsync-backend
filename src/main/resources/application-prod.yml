@@ -1,0 +1,4 @@
+# Postgres, assembled from the parts Render exposes (see render.yaml). JDBC_DATABASE_URL overrides it on other hosts.
+spring:
+  datasource:
+    url: ${JDBC_DATABASE_URL:jdbc:postgresql://${DB_HOST}:${DB_PORT:5432}/${DB_NAME}}

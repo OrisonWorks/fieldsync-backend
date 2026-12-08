@@ -1,0 +1,41 @@
+server:
+  port: ${PORT:8080}
+
+spring:
+  application:
+    name: fieldsync-backend
+  datasource:
+    url: ${JDBC_DATABASE_URL:jdbc:h2:mem:fieldsync;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH}
+    username: ${JDBC_DATABASE_USERNAME:sa}
+    password: ${JDBC_DATABASE_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  h2:
+    console:
+      enabled: false
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    try-it-out-enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+app:
+  seed-demo-data: ${SEED_DEMO_DATA:true}
+
+near:
+  network: ${NEAR_NETWORK:testnet}
+  account-id: ${NEAR_ACCOUNT_ID:}
+  private-key: ${NEAR_PRIVATE_KEY:}
+  rpc-url: ${NEAR_RPC_URL:}

@@ -6,6 +6,7 @@ import com.orisonworks.fieldsync.domain.KycStatus;
 import com.orisonworks.fieldsync.domain.Proof;
 import com.orisonworks.fieldsync.repo.KycRecordRepository;
 import com.orisonworks.fieldsync.web.dto.KycDtos.KycItem;
+import com.orisonworks.fieldsync.web.dto.KycDtos.KycView;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -29,6 +30,13 @@ public class KycService {
         this.records = records;
         this.triage = triage;
         this.proofs = proofs;
+    }
+
+    @Transactional(readOnly = true)
+    public List<KycView> list(Agent agent) {
+        return records.findTop200ByAgentIdOrderByReceivedAtDesc(agent.id).stream()
+                .map(k -> new KycView(k.clientRecordId, k.fullName, k.status, k.capturedAt, k.receivedAt, k.proofHash))
+                .toList();
     }
 
     @Transactional

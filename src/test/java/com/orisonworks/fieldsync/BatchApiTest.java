@@ -130,6 +130,47 @@ class BatchApiTest {
     }
 
     @Test
+    void publicKycProofIsRedactedUnlessOwnerKey() throws Exception {
+        UUID k = UUID.randomUUID();
+        String kyc = """
+                {"items":[{"clientRecordId":"%s","agentId":"AG-001","deviceId":"D","capturedAt":"2026-01-05T10:00:00Z",
+                  "fullName":"Secret Person","nrcNumber":"222222/22/1","phone":"+260972222222","dateOfBirth":"1991-02-02"}]}
+                """.formatted(k);
+        String hash = postJson("/api/v1/kyc/batch", kyc).at("/proof/hash").asText();
+
+        for (String key : new String[] {null, "demo-key-ag-002", "bogus"}) {
+            var req = get("/api/v1/proofs/" + hash);
+            if (key != null) req = req.header("X-Agent-Key", key);
+            String body = mvc.perform(req).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.payloadRedacted").value(true))
+                    .andExpect(jsonPath("$.integrityOk").value(true))
+                    .andExpect(jsonPath("$.payload.items[0].fullName").value("[redacted]"))
+                    .andExpect(jsonPath("$.payload.items[0].clientRecordId").value(k.toString()))
+                    .andReturn().getResponse().getContentAsString();
+            assert !body.contains("222222/22/1") && !body.contains("+260972222222") && !body.contains("1991-02-02") : body;
+        }
+        mvc.perform(get("/api/v1/proofs/" + hash).header("X-Agent-Key", KEY))
+                .andExpect(jsonPath("$.payloadRedacted").value(false))
+                .andExpect(jsonPath("$.payload.items[0].nrcNumber").value("222222/22/1"));
+
+        mvc.perform(get("/api/v1/kyc").header("X-Agent-Key", KEY))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.clientRecordId == '" + k + "')].status").value("PENDING_REVIEW"));
+    }
+
+    @Test
+    void swaggerExamplesAreAccepted() throws Exception {
+        JsonNode docs = json.readTree(mvc.perform(get("/v3/api-docs")).andReturn().getResponse().getContentAsString());
+        for (String path : new String[] {"/api/v1/orders/batch", "/api/v1/kyc/batch", "/api/v1/collections/batch"}) {
+            JsonNode examples = docs.at("/paths/" + path.replace("/", "~1") + "/post/requestBody/content/application~1json/examples");
+            String example = examples.elements().next().get("value").toString();
+            JsonNode r = postJson(path, example);
+            assert r.get("rejected").asInt() == 0 : path + " " + r;
+            assert docs.at("/paths/" + path.replace("/", "~1") + "/post/responses/401").isObject() : path;
+        }
+    }
+
+    @Test
     void seededDemoDataIsVisible() throws Exception {
         mvc.perform(get("/api/v1/proofs")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(org.hamcrest.Matchers.greaterThanOrEqualTo(4)));
         mvc.perform(get("/v3/api-docs")).andExpect(status().isOk());

@@ -10,6 +10,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Past;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import com.orisonworks.fieldsync.domain.KycStatus;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -48,5 +49,9 @@ public final class KycDtos {
         public Instant capturedTime() {
             return capturedAt;
         }
+    }
+
+    public record KycView(UUID clientRecordId, String fullName, KycStatus status, Instant capturedAt, Instant receivedAt,
+                          String proofHash) {
     }
 }

@@ -11,5 +11,8 @@ public record ProofView(
         boolean anchored, String network, String signer, String txHash, String explorerUrl, Instant anchoredAt,
         @Schema(description = "Value NEAR Social holds at <signer>/proofs/<hash>, read live") String onChainValue,
         @Schema(description = "NEAR Social holds this hash for the signer") Boolean onChainMatch,
+        @Schema(description = "Personal fields (names, NRC, phone, date of birth, address, GPS, photo) are hidden unless "
+                + "the X-Agent-Key belongs to the agent who submitted the batch. integrityOk is always computed on the full payload.")
+        boolean payloadRedacted,
         JsonNode payload) {
 }

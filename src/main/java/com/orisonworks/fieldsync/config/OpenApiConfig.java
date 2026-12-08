@@ -7,6 +7,7 @@ import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.responses.ApiResponses;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
+import java.util.List;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -19,7 +20,10 @@ public class OpenApiConfig {
         return api -> api.getPaths().forEach((path, item) -> item.readOperations().forEach(op -> {
             ApiResponses r = op.getResponses();
             r.putIfAbsent("400", new ApiResponse().description("Malformed JSON or invalid parameters"));
-            if (!path.startsWith("/api/v1/proofs")) {
+            if (path.startsWith("/api/v1/proofs")) {
+                // Key optional: Authorize still sends it, so the submitting agent sees the unredacted payload.
+                op.setSecurity(List.of(new SecurityRequirement(), new SecurityRequirement().addList("agentKey")));
+            } else {
                 r.putIfAbsent("401", new ApiResponse().description("Missing or invalid X-Agent-Key header"));
             }
         }));

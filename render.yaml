@@ -1,0 +1,35 @@
+# Render Blueprint: free web service (Docker) + free Postgres.
+# Free web services sleep after 15 min idle (first request takes ~1 min); free Postgres expires after 30 days.
+services:
+  - type: web
+    name: fieldsync-backend
+    runtime: docker
+    plan: free
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: DB_HOST
+        fromDatabase: { name: fieldsync-db, property: host }
+      - key: DB_PORT
+        fromDatabase: { name: fieldsync-db, property: port }
+      - key: DB_NAME
+        fromDatabase: { name: fieldsync-db, property: database }
+      - key: JDBC_DATABASE_USERNAME
+        fromDatabase: { name: fieldsync-db, property: user }
+      - key: JDBC_DATABASE_PASSWORD
+        fromDatabase: { name: fieldsync-db, property: password }
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: SEED_DEMO_DATA
+        value: "true"
+      - key: NEAR_NETWORK
+        value: testnet
+      # Set these in the Render dashboard to anchor proofs on NEAR; leave unset for off-chain proofs only.
+      - key: NEAR_ACCOUNT_ID
+        sync: false
+      - key: NEAR_PRIVATE_KEY
+        sync: false
+
+databases:
+  - name: fieldsync-db
+    plan: free
+    databaseName: fieldsync

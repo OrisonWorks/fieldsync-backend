@@ -47,7 +47,9 @@ Tests: `./mvnw test`.
 ## Using the API
 
 In Swagger UI click **Authorize** and paste a demo key. Every `/api/**` call needs the `X-Agent-Key` header except
-proof verification, which is public.
+proof verification, which is public. Swagger shows "Authorized" for any text, so check the key with
+`GET /api/v1/agents/me`. The prefilled request bodies are for AG-001 and are accepted as-is; running one again
+returns `DUPLICATE`.
 
 | Agent | Region | `X-Agent-Key` |
 |---|---|---|
@@ -63,8 +65,9 @@ batches (5 orders, 2 KYC records, 2 repayments) through the real services, so pr
 | `POST /api/v1/orders/batch` | Upload offline orders; idempotent on `clientOrderId` |
 | `GET /api/v1/orders?agentId=&since=` | Delta sync: orders received after `since` (server time); pass back `nextSince` |
 | `POST /api/v1/kyc/batch` | Upload KYC records; idempotent on `clientRecordId`; stored as `PENDING_REVIEW` |
+| `GET /api/v1/kyc` | The agent's KYC records with their review status |
 | `POST /api/v1/collections/batch` | Upload loan repayments; idempotent on `clientRecordId` |
-| `GET /api/v1/proofs/{hash}` | Verify a batch proof (re-hash + NEAR read-back) |
+| `GET /api/v1/proofs/{hash}` | Verify a batch proof (re-hash + NEAR read-back); personal data redacted for non-owners |
 | `GET /api/v1/proofs` | Latest 50 proofs |
 | `GET /api/v1/merchants`, `GET /api/v1/agents/me` | Reference data for the device cache |
 
@@ -113,6 +116,9 @@ field data; the proof just stays unanchored.
 `GET /api/v1/proofs/{hash}` returns the payload and checks:
 
 - `integrityOk`: SHA-256 of the stored canonical payload still equals the hash.
+- `payloadRedacted`: personal fields (`fullName`, `nrcNumber`, `phone`, `dateOfBirth`, `address`, GPS, `idPhotoRef`,
+  `borrowerName`) show as `[redacted]` unless the `X-Agent-Key` belongs to the agent who submitted the batch. Only
+  the hash goes on-chain, never personal data.
 - `onChainValue` / `onChainMatch`: live read of `<signer>/proofs/<hash>` from NEAR Social (when anchored), plus an
   explorer link for the transaction.
 

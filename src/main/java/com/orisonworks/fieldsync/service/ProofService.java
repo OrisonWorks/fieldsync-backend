@@ -1,7 +1,9 @@
 package com.orisonworks.fieldsync.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.orisonworks.fieldsync.domain.Proof;
 import com.orisonworks.fieldsync.proof.AnchorReceipt;
 import com.orisonworks.fieldsync.proof.CanonicalJson;
@@ -19,6 +21,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -101,14 +104,22 @@ public class ProofService {
         return p;
     }
 
+    /** Personal data in batch items; hidden from anyone but the agent who submitted the batch. */
+    static final Set<String> PERSONAL_FIELDS = Set.of("fullName", "nrcNumber", "phone", "dateOfBirth", "address",
+            "gpsLat", "gpsLng", "idPhotoRef", "borrowerName");
+    static final String REDACTED = "[redacted]";
+
+    /** {@code callerAgentId} sees the full payload only for its own batches; everyone else gets personal fields redacted. */
     @Transactional(readOnly = true)
-    public Optional<ProofView> verify(String hash) {
+    public Optional<ProofView> verify(String hash, String callerAgentId) {
         return proofs.findById(hash.toLowerCase()).map(p -> {
+            boolean redact = !p.agentId.equals(callerAgentId);
             boolean integrity = CanonicalJson.sha256Hex(p.payload).equals(p.hash);
             Optional<String> onChain = p.txHash == null ? Optional.empty() : anchor.readBack(p.hash, p.signer);
             return new ProofView(p.hash, p.kind, p.batchId, p.agentId, p.itemCount, p.createdAt, integrity,
                     p.txHash != null, p.network, p.signer, p.txHash, p.txHash == null ? null : near.explorerTxUrl(p.txHash),
-                    p.anchoredAt, onChain.orElse(null), p.txHash == null ? null : onChain.isPresent(), parse(p.payload));
+                    p.anchoredAt, onChain.orElse(null), p.txHash == null ? null : onChain.isPresent(), redact,
+                    redact ? redact(parse(p.payload)) : parse(p.payload));
         });
     }
 
@@ -120,7 +131,17 @@ public class ProofService {
                 .toList();
     }
 
-    private com.fasterxml.jackson.databind.JsonNode parse(String s) {
+    private static JsonNode redact(JsonNode payload) {
+        if (payload == null) return null;
+        for (JsonNode item : payload.path("items")) {
+            if (item instanceof ObjectNode o) {
+                for (String f : PERSONAL_FIELDS) if (o.has(f) && !o.get(f).isNull()) o.put(f, REDACTED);
+            }
+        }
+        return payload;
+    }
+
+    private JsonNode parse(String s) {
         try {
             return json.readTree(s);
         } catch (JsonProcessingException e) {

@@ -9,6 +9,8 @@ import com.orisonworks.fieldsync.web.dto.OrderDtos.DeltaSyncResponse;
 import com.orisonworks.fieldsync.web.dto.OrderDtos.OrderBatchRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.time.Instant;
@@ -39,6 +41,7 @@ public class OrderController {
     @Operation(summary = "Upload offline-captured orders",
             description = "Idempotent on clientOrderId: re-sending an order returns DUPLICATE. Each item is validated on its own.")
     public BatchResponse batch(@Parameter(hidden = true) @RequestAttribute(AgentKeyInterceptor.AGENT_ATTR) Agent agent,
+                               @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(examples = @ExampleObject(name = "AG-001 demo", value = ApiExamples.ORDER_BATCH)))
                                @Valid @RequestBody OrderBatchRequest request) {
         return proofs.respond(orders.submit(agent, request.items()));
     }
